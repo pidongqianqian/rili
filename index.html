@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#f7f8fa">
+<meta name="description" content="简洁中国日历，含农历、节假日、调休信息">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>日历</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}html,body{overflow:hidden}
+:root{
+  --bg:#f7f8fa;--card:#fff;--text:#262626;--text2:#999;--text3:#c0c0c0;
+  --accent:#3b82f6;--accent-l:#eff6ff;--red:#ef4444;--red-l:#fef2f2;
+  --green:#22c55e;--orange:#f59e0b;
+  --border:#f0f0f0;--r:16px;--cell:64px;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.04);
+  --shadow:0 1px 3px rgba(0,0,0,.06),0 4px 16px rgba(0,0,0,.04);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html{font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg);
+  -webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+body{display:flex;justify-content:center;padding:16px 16px 20px}
+#app{width:100%;max-width:420px}
+
+/* ── Header ── */
+.hdr{display:flex;align-items:center;padding:8px 0 12px;gap:8px}
+.hdr-t{flex:1;text-align:center;user-select:none;line-height:1.2}
+.hdr-y{display:block;font-size:12px;color:var(--text2);font-weight:400;letter-spacing:1px}
+.hdr-m{display:block;font-size:24px;font-weight:700;letter-spacing:-0.5px;margin-top:1px}
+.btn{width:36px;height:36px;border:1.5px solid var(--border);background:var(--card);
+  border-radius:10px;font-size:16px;cursor:pointer;display:flex;align-items:center;
+  justify-content:center;color:var(--text2);transition:all .2s;flex-shrink:0}
+.btn:active{transform:scale(.92);background:var(--bg)}
+@media(hover:hover){.btn:hover{border-color:#d0d0d0;color:var(--text);background:var(--bg)}}
+.btn-today{font-size:12px;font-weight:700;color:var(--accent);border-color:var(--accent);
+  background:var(--accent-l)}
+.btn-today:active{background:#dbeafe}
+
+/* ── Weekday Row ── */
+.wk{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;
+  font-size:11px;color:var(--text3);padding:12px 0 8px;font-weight:500;
+  text-transform:uppercase;letter-spacing:1px}
+.wk .hl{color:var(--red)}
+
+/* ── Calendar Grid ── */
+.grid{display:grid;grid-template-columns:repeat(7,1fr);background:var(--card);
+  border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden;
+  transition:opacity .15s ease}
+.grid.fade{opacity:0}
+
+.cell{height:var(--cell);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;cursor:pointer;position:relative;transition:background .12s ease;
+  gap:2px;padding:2px 0;-webkit-user-select:none;user-select:none}
+.cell:nth-child(n+8){border-top:1px solid var(--border)}
+.cell:active{background:var(--accent-l)}
+@media(hover:hover){.cell:hover{background:#f5f7fa}}
+.cell.out{opacity:.22;pointer-events:auto}
+.cell.sel:not(.today){background:var(--accent-l)}
+
+/* Date number */
+.cell .sol{font-size:17px;font-weight:500;line-height:1;
+  width:30px;height:30px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;transition:all .15s}
+
+/* Today indicator */
+.cell.today .sol{background:var(--accent);color:#fff!important;
+  box-shadow:0 2px 10px rgba(59,130,246,.4)}
+
+/* Rest vs Work */
+.cell.rest{background:var(--red-l)}
+.cell.rest .sol{color:var(--red)}
+.cell.rest .lun{color:#dc2626}
+.cell.work-override .sol{color:var(--text)}
+
+/* Lunar text */
+.cell .lun{font-size:10px;color:var(--text2);line-height:1.2;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;width:100%;text-align:center;padding:0 1px}
+.cell .lun.fest{color:var(--accent);font-weight:600}
+.cell .lun.hname{color:var(--red);font-weight:600}
+.cell .lun.jq{color:#a855f7;font-weight:600}
+
+/* Badge */
+.bdg{position:absolute;top:2px;right:2px;font-size:8px;width:16px;height:16px;
+  border-radius:5px;display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:#fff;font-style:normal;letter-spacing:0;
+  box-shadow:var(--shadow-sm)}
+.bdg.r{background:var(--green)}.bdg.w{background:var(--orange)}
+
+/* ── Monthly Stats ── */
+.stats{display:flex;justify-content:center;gap:24px;padding:12px 0 0;
+  font-size:12px;color:var(--text2)}
+.stats .st{display:flex;align-items:center;gap:5px}
+.stats .dot{display:block;width:7px;aspect-ratio:1;border-radius:50%;flex-shrink:0}
+.stats .dot.d-w{background:var(--accent)}.stats .dot.d-r{background:var(--red)}
+.stats .num{font-weight:700;font-size:14px;color:var(--text);margin:0 1px}
+
+/* ── Detail Panel ── */
+.dtl{margin-top:12px;background:var(--card);border-radius:var(--r);
+  box-shadow:var(--shadow);padding:16px 20px;min-height:64px;
+  display:flex;flex-direction:column;gap:4px;position:relative;
+  border-left:3px solid var(--accent)}
+.dtl-d{font-size:17px;font-weight:600;letter-spacing:-0.2px}
+.dtl-l{font-size:13px;color:var(--text2);line-height:1.4}
+.dtl-tags{margin-top:4px;display:flex;flex-wrap:wrap;gap:6px}
+.tag{display:inline-flex;align-items:center;font-size:11px;padding:4px 10px;
+  border-radius:20px;font-weight:600;letter-spacing:.2px}
+.tag.ho{background:#dcfce7;color:#16a34a}
+.tag.wo{background:#fef3c7;color:#d97706}
+.tag.fe{background:var(--accent-l);color:var(--accent)}
+.tag.jq{background:#faf5ff;color:#a855f7}
+
+/* ── Responsive ── */
+@media(max-width:374px){
+  :root{--cell:54px}
+  .cell .sol{font-size:15px;width:26px;height:26px}
+  .cell .lun{font-size:9px}
+  .hdr-m{font-size:20px}
+}
+@media(min-width:768px){
+  body{padding:40px}
+  :root{--cell:76px}
+  .cell .sol{font-size:19px;width:34px;height:34px}
+  .hdr-m{font-size:28px}
+}
+
+/* ── Dark Mode ── */
+@media(prefers-color-scheme:dark){
+  :root{--bg:#0f0f0f;--card:#1a1a1a;--text:#f0f0f0;--text2:#777;--text3:#555;
+    --border:#2a2a2a;--accent-l:#172554;--red-l:#2a1215;
+    --shadow-sm:0 1px 2px rgba(0,0,0,.2);
+    --shadow:0 1px 3px rgba(0,0,0,.3),0 4px 16px rgba(0,0,0,.2);
+    --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.2)}
+  .btn{background:var(--card);border-color:var(--border)}
+  .btn-today{background:#1e3a5f;border-color:#2563eb}
+  .cell.rest .lun{color:#f87171}
+  .cell.today .sol{box-shadow:0 2px 10px rgba(59,130,246,.5)}
+  .tag.ho{background:#14532d;color:#4ade80}
+  .tag.wo{background:#451a03;color:#fbbf24}
+  .tag.fe{background:#172554;color:#60a5fa}
+  .tag.jq{background:#3b0764;color:#c084fc}
+  .dtl{border-left-color:#2563eb}
+  @media(hover:hover){.cell:hover{background:#222}}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hdr">
+    <button class="btn" id="bp" aria-label="上月">‹</button>
+    <div class="hdr-t" id="tt"></div>
+    <button class="btn" id="bn" aria-label="下月">›</button>
+    <button class="btn btn-today" id="bt">今</button>
+  </header>
+  <div class="wk">
+    <span class="hl">日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="hl">六</span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="stats" id="stats"></div>
+  <div class="dtl" id="dtl"></div>
+</div>
+
+<script type="module">
+let Solar = null;
+
+async function loadLunar() {
+  try {
+    const m = await import('https://esm.sh/lunar-javascript@1.6.12');
+    Solar = m.Solar;
+  } catch (e) {
+    console.warn('Lunar library unavailable:', e.message);
+  }
+}
+
+// ── Persistent Holiday Cache (localStorage + in-memory) ───────────
+const HOL_NS  = 'rili_h1_';       // localStorage key prefix
+const HOL_TTL = 8 * 3600 * 1000;  // 8h → background refresh
+
+function lsGet(y) {
+  try {
+    const raw = localStorage.getItem(HOL_NS + y);
+    return raw ? JSON.parse(raw) : null; // { map, ts }
+  } catch { return null; }
+}
+
+function lsSet(y, map) {
+  try {
+    localStorage.setItem(HOL_NS + y, JSON.stringify({ map, ts: Date.now() }));
+  } catch {}
+}
+
+const hCache = {};
+
+// Sync: load all cached years into memory, return { missing, stale }
+function warmCache(years) {
+  const missing = [], stale = [];
+  for (const y of years) {
+    const cached = lsGet(y);
+    if (cached?.map) {
+      hCache[y] = cached.map;
+      if (Date.now() - (cached.ts || 0) > HOL_TTL) stale.push(y);
+    } else {
+      missing.push(y);
+    }
+  }
+  return { missing, stale };
+}
+
+// Fetch one year from network, persist, return true if data changed
+async function fetchAndCache(y) {
+  const prev = JSON.stringify(hCache[y] ?? null);
+  try {
+    const r = await fetch(`https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/${y}.json`);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    const map = {};
+    (j.days || []).forEach(d => { map[d.date] = { n: d.name, off: d.isOffDay }; });
+    hCache[y] = map;
+    lsSet(y, map);
+    return JSON.stringify(map) !== prev;
+  } catch {
+    if (hCache[y] === undefined) hCache[y] = {};
+    return false;
+  }
+}
+
+function hol(dateStr) {
+  return (hCache[+dateStr.slice(0, 4)] || {})[dateStr];
+}
+
+function neededYears() {
+  const ys = new Set([yr]);
+  if (mo === 0) ys.add(yr - 1);
+  if (mo === 11) ys.add(yr + 1);
+  return [...ys];
+}
+
+// Fetch only years not yet in memory
+async function ensureHolidays() {
+  const missing = neededYears().filter(y => hCache[y] === undefined);
+  if (!missing.length) return;
+  await Promise.all(missing.map(fetchAndCache));
+}
+
+const KEY_LUNAR = new Set(['春节','除夕','元宵节','端午节','中秋节','重阳节','七夕节','腊八节','小年']);
+const KEY_SOLAR = new Set(['元旦','妇女节','劳动节','儿童节','国庆节','植树节','青年节','教师节','建军节']);
+
+function lunarInfo(y, m, d) {
+  if (!Solar) return null;
+  try {
+    const s = Solar.fromYmd(y, m, d);
+    const l = s.getLunar();
+    const jq = l.getJieQi();
+    const lf = l.getFestivals();
+    const sf = s.getFestivals();
+    const dc = l.getDayInChinese();
+    const mc = l.getMonthInChinese();
+    const isFirst = dc === '初一';
+
+    let disp = dc, type = '';
+    if (isFirst) { disp = mc + '月'; type = 'fest'; }
+    if (jq) { disp = jq; type = 'jq'; }
+    const keyLF = lf.find(f => KEY_LUNAR.has(f));
+    if (keyLF) { disp = keyLF; type = 'fest'; }
+    const keySF = sf.find(f => KEY_SOLAR.has(f));
+    if (keySF) { disp = keySF; type = 'fest'; }
+
+    return {
+      disp, type, dc, mc,
+      yCn: l.getYearInChinese(),
+      mCn: mc + '月',
+      dCn: dc,
+      gz: l.getYearInGanZhi(),
+      sx: l.getYearShengXiao(),
+      jq, fests: [...lf, ...sf],
+    };
+  } catch { return null; }
+}
+
+const NOW = new Date();
+let yr = NOW.getFullYear(), mo = NOW.getMonth();
+let sel = { y: yr, m: mo + 1, d: NOW.getDate() };
+
+const $g = document.getElementById('grid');
+const $t = document.getElementById('tt');
+const $d = document.getElementById('dtl');
+const $s = document.getElementById('stats');
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function fmtDate(y, m, d) { return `${y}-${pad(m)}-${pad(d)}`; }
+
+function render() {
+  $t.innerHTML = `<span class="hdr-y">${yr}</span><span class="hdr-m">${mo + 1}月</span>`;
+
+  const fd = new Date(yr, mo, 1).getDay();
+  const dim = new Date(yr, mo + 1, 0).getDate();
+  const pDim = new Date(yr, mo, 0).getDate();
+
+  let cells = [];
+
+  for (let i = fd - 1; i >= 0; i--) {
+    const d = pDim - i;
+    const pm = mo === 0 ? 12 : mo, py = mo === 0 ? yr - 1 : yr;
+    cells.push({ d, m: pm, y: py, out: true });
+  }
+  for (let d = 1; d <= dim; d++) cells.push({ d, m: mo + 1, y: yr, out: false });
+  while (cells.length < 42) {
+    const nd = cells.length - fd - dim + 1;
+    const nm = mo === 11 ? 1 : mo + 2, ny = mo === 11 ? yr + 1 : yr;
+    cells.push({ d: nd, m: nm, y: ny, out: true });
+  }
+
+  $g.innerHTML = cells.map(c => {
+    const dStr = fmtDate(c.y, c.m, c.d);
+    const dow = new Date(c.y, c.m - 1, c.d).getDay();
+    const isT = c.y === NOW.getFullYear() && c.m === NOW.getMonth() + 1 && c.d === NOW.getDate();
+    const isS = c.y === sel.y && c.m === sel.m && c.d === sel.d;
+    const li = lunarInfo(c.y, c.m, c.d);
+    const hi = hol(dStr);
+    const isWeekend = dow === 0 || dow === 6;
+    const isRest = hi ? hi.off : isWeekend;
+
+    let cls = 'cell';
+    if (c.out) cls += ' out';
+    if (isT) cls += ' today';
+    if (isS && !isT) cls += ' sel';
+    if (isRest) cls += ' rest';
+    if (!isRest && isWeekend) cls += ' work-override';
+
+    let lunText = li ? li.disp : '';
+    let lunCls = 'lun';
+    if (hi) {
+      lunText = hi.n;
+      lunCls += hi.off ? ' hname' : '';
+    } else if (li) {
+      if (li.type === 'fest') lunCls += ' fest';
+      else if (li.type === 'jq') lunCls += ' jq';
+    }
+
+    let badge = '';
+    if (hi) badge = hi.off ? '<i class="bdg r">休</i>' : '<i class="bdg w">班</i>';
+
+    return `<div class="${cls}" data-d="${dStr}"><span class="sol">${c.d}</span><span class="${lunCls}">${lunText}</span>${badge}</div>`;
+  }).join('');
+
+  let workDays = 0, restDays = 0;
+  for (let d = 1; d <= dim; d++) {
+    const dow = new Date(yr, mo, d).getDay();
+    const hi = hol(fmtDate(yr, mo + 1, d));
+    const isRest = hi ? hi.off : (dow === 0 || dow === 6);
+    isRest ? restDays++ : workDays++;
+  }
+  $s.innerHTML = `<span class="st"><span class="dot d-w"></span>工作 <span class="num">${workDays}</span> 天</span><span class="st"><span class="dot d-r"></span>休息 <span class="num">${restDays}</span> 天</span>`;
+
+  renderDetail();
+}
+
+function renderDetail() {
+  const { y, m, d } = sel;
+  const dow = new Date(y, m - 1, d).getDay();
+  const wn = '日一二三四五六';
+  const li = lunarInfo(y, m, d);
+  const dStr = fmtDate(y, m, d);
+  const hi = hol(dStr);
+
+  let tags = '';
+  if (hi) {
+    tags += hi.off
+      ? `<span class="tag ho">${hi.n} · 休</span>`
+      : `<span class="tag wo">${hi.n} · 班</span>`;
+  }
+  if (li) {
+    li.fests.forEach(f => { tags += `<span class="tag fe">${f}</span>`; });
+    if (li.jq) tags += `<span class="tag jq">${li.jq}</span>`;
+  }
+
+  const lunarLine = li ? `农历${li.mCn}${li.dCn} · ${li.gz}${li.sx}年` : '';
+
+  $d.innerHTML = `
+    <div class="dtl-d">${m}月${d}日 · 星期${wn[dow]}</div>
+    ${lunarLine ? `<div class="dtl-l">${lunarLine}</div>` : ''}
+    ${tags ? `<div class="dtl-tags">${tags}</div>` : ''}`;
+}
+
+function go(delta) {
+  $g.classList.add('fade');
+  setTimeout(async () => {
+    mo += delta;
+    if (mo < 0) { mo = 11; yr--; }
+    if (mo > 11) { mo = 0; yr++; }
+    await ensureHolidays();
+    render();
+    requestAnimationFrame(() => $g.classList.remove('fade'));
+  }, 130);
+}
+
+document.getElementById('bp').onclick = () => go(-1);
+document.getElementById('bn').onclick = () => go(1);
+document.getElementById('bt').onclick = () => {
+  yr = NOW.getFullYear(); mo = NOW.getMonth();
+  sel = { y: yr, m: mo + 1, d: NOW.getDate() };
+  render();
+};
+
+$g.addEventListener('click', e => {
+  const c = e.target.closest('.cell');
+  if (!c) return;
+  const [sy, sm, sd] = c.dataset.d.split('-').map(Number);
+  sel = { y: sy, m: sm, d: sd };
+  if (sy !== yr || sm !== mo + 1) {
+    yr = sy; mo = sm - 1;
+    ensureHolidays().then(render);
+  } else {
+    render();
+  }
+});
+
+let tx = 0, ty = 0;
+$g.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+$g.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx;
+  const dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 50) go(dx > 0 ? -1 : 1);
+}, { passive: true });
+
+// ── Startup: cache-first → instant render → background refresh ────
+const { missing, stale } = warmCache(neededYears());
+
+// 1st render: use cached holiday data immediately (instant)
+render();
+
+// Load lunar lib + fetch missing years in parallel
+await Promise.allSettled([loadLunar(), ...missing.map(fetchAndCache)]);
+
+// 2nd render: lunar text + any newly fetched holiday data
+render();
+
+// Background: silently refresh stale cached years
+if (stale.length) {
+  Promise.allSettled(stale.map(fetchAndCache)).then(results => {
+    if (results.some(r => r.status === 'fulfilled' && r.value === true)) render();
+  });
+}
+</script>
+</body>
+</html>
