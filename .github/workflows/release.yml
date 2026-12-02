@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify toolchain
+        run: swift --version && xcodebuild -version
+
+      - name: Build .app
+        run: bash macos/build.sh
+
+      - name: Package DMG
+        run: |
+          set -e
+          cd macos
+          STAGE=$(mktemp -d)
+          cp -r 日历.app "$STAGE/"
+          ln -s /Applications "$STAGE/Applications"
+          OUT="rili-${GITHUB_REF_NAME}-macOS-arm64.dmg"
+          hdiutil create -volname "日历" -srcfolder "$STAGE" -ov -format UDZO "$OUT"
+          rm -rf "$STAGE"
+          shasum -a 256 "$OUT" | tee "$OUT.sha256"
+          ls -lh "$OUT"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-dmg
+          path: macos/rili-*.dmg
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd macos
+          gh release create "$GITHUB_REF_NAME" rili-*.dmg \
+            --title "日历 $GITHUB_REF_NAME" \
+            --notes-file ../release-notes.md \
+          || gh release upload "$GITHUB_REF_NAME" rili-*.dmg --clobber

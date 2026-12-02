@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>日历</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="日历">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -1222,6 +1225,10 @@ $s.addEventListener('click', e => {
   if (y !== yr || m !== mo + 1) { yr = y; mo = m - 1; ensureHolidays().then(render); }
   else render();
 });
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 
 // ── Startup: cache-first → instant render → background refresh ────
 loadBdays();
