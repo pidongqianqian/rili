@@ -1,6 +1,10 @@
 # 日历 / Rili
 
-简洁的中国日历，支持农历、节假日、调休信息。提供网页版和 macOS 原生应用。
+简洁的中国日历，支持农历、节假日、调休、生日提醒。提供网页版和 macOS 原生应用。
+
+<img src="docs/calendar.png" width="420" alt="日历主界面">
+
+**休息日**铺成粉色药丸、**调休上班**打橙色角标，扫一眼就知道这周哪几天要上班。农历、节气、节日、当月工休天数都在同一屏里。
 
 ## 特性
 
@@ -8,8 +12,87 @@
 - **节假日调休** — 实时获取国务院公布的法定节假日与调休安排
 - **工作/休息一目了然** — 粉色底 = 休息日，蓝色角标 = 调休上班
 - **月度统计** — 当月工作日、休息日天数统计
+- **生日提醒** — 支持公历/农历生日，日历上打粉点，30 天内临近才浮现提醒；一键直接写入系统「日历」app（也支持导出 `.ics`）
 - **深色模式** — 自动跟随系统
-- **极致轻量** — 网页仅 14KB，macOS 应用安装包 129KB
+- **原生手感** — macOS 系统色板与字体、可中断弹簧动效、锚定 popover、跟随系统深浅色/降低动态/增强对比
+- **极致轻量** — 网页仅 41KB，macOS 应用安装包 149KB
+
+## 生日功能
+
+点右上角 🎂 打开管理面板，可以添加公历或农历生日，列表支持拖拽排序。
+
+<table>
+<tr>
+<td><img src="docs/birthdays.png" width="330" alt="生日列表"></td>
+<td><img src="docs/birthday-form.png" width="330" alt="添加生日"></td>
+</tr>
+<tr>
+<td align="center"><sub>生日列表 · 拖拽排序 / ⌥↑⌥↓</sub></td>
+<td align="center"><sub>公历 / 农历两种输入</sub></td>
+</tr>
+</table>
+
+**农历是怎么算的**
+
+农历生日每年对应的公历日期都不一样，程序在渲染时用 `lunar-javascript` 实时换算，并处理了三个坑：
+
+| 情况 | 处理 |
+|------|------|
+| 腊月生日跨公历年 | 农历腊月落在**下一年**的公历上，取「农历今年 ±1」三个候选扫描，不假设农历年 = 公历年 |
+| 三十不存在的年份 | 该农历月只有 29 天时退到月末（三十 → 廿九） |
+| 公历 2 月 29 日 | 非闰年退到 2 月 28 日 |
+
+**提醒的三层呈现**
+
+| 位置 | 触发条件 |
+|------|----------|
+| 日历格子左上角粉点 | 始终显示 |
+| 统计行 `🎂 妈妈 18天` | 仅 30 天内临近才浮现，点击直接跳到那天 |
+| 详情面板粉色标签 | 选中那天有生日时显示姓名与年龄 |
+
+**写入系统日历**
+
+| 运行环境 | 按钮 | 行为 |
+|---|---|---|
+| macOS 应用 | 添加到系统日历 | 通过 EventKit **直接写入系统「日历」app**，无弹窗、无需手动导入。首次点击会请求一次日历权限 |
+| 网页版 | 导出日历 | 下载标准 `.ics`，自己导入 |
+
+写入是**同步**而非追加：每条事件带 `[rili:bday:<id>]` 标记，重复点击会先清掉上次写入的条目再重铺，不会叠加出重复事件。事件写入专用的「生日」日历，全天事件 + 两个提醒（前一天 09:00、当天 09:00）。
+
+拿不到权限时自动退回「用系统「日历」打开 .ics」，并提示去「系统设置 → 隐私与安全性 → 日历」开启。
+
+`.ics` 路径同样可用：导入 macOS 日历 / iOS 之后由系统提醒（锁屏、Apple Watch），跨设备自动同步。
+
+- 每个生日用**固定 UID**（`bday-<id>@rili`），改了生日重新导入是「更新」而不是「新增一条」
+- 农历不能直接用 `RRULE=FREQ=YEARLY`（会漂移），改为预生成**未来 20 年的 RDATE**
+- 每个事件带两个 `VALARM`：前一天 09:00、当天 09:00
+
+列表支持手动排序：直接拖动某一行，或用 `⌥↑ / ⌥↓` 移动聚焦的那一行，顺序持久化到本地。
+
+生日数据存在 `localStorage`（key `rili_bdays_v1`）。网页版和 App 的存储互相独立，可用面板里的「导出数据 / 导入数据」在两者之间搬。
+
+## 键盘操作
+
+| 按键 | 作用 |
+|------|------|
+| ← → | 选中前后一天 |
+| ↑ ↓ | 选中前后一周 |
+| PageUp / PageDown | 上/下一月 |
+| T 或 Cmd+T | 回到今天 |
+| Esc | 关闭生日面板 |
+| Cmd+B | 打开生日面板 |
+| Cmd+Shift+E | 导出日历 |
+
+## 设计规范
+
+视觉与交互按 Apple HIG 与 WWDC *Designing Fluid Interfaces* 实现：
+
+- **系统色板** — `#007AFF` / `#FF3B30` / `#34C759` 等 macOS 原生色，而非框架调色板
+- **弹簧动效** — 月份切换是可中断的临界阻尼弹簧（`response 0.36`），不是 CSS transition；`prefers-reduced-motion` 时降级为直接切换
+- **圆角药丸代替网格线** — 休息日不再是整格铺色，而是内缩 4px 的圆角块，去掉表格感
+- **锚定 popover** — 生日面板从右上角 🎂 按钮展开（scale + 位移 + 材质），符合 macOS 对「设置类面板」的预期，而不是居中 modal
+- **等宽数字** — 全站 `font-variant-numeric: tabular-nums`，日期列对齐
+- **无障碍** — 响应 `prefers-reduced-motion` / `prefers-reduced-transparency` / `prefers-contrast`
 
 ## 项目结构
 
@@ -46,7 +129,20 @@ bash build.sh
 
 要求：macOS 12+，Apple Silicon（M1/M2/M3/M4），Xcode Command Line Tools。
 
+编译脚本末尾会对 `.app` 做 **ad-hoc 签名**（`codesign --sign -`）。这一步是必需的——没有签名的 app 拿不到日历权限（TCC 无法归因，授权会静默失败）。
+
+> 注意：ad-hoc 签名每次重新编译都会变，macOS 可能重新询问日历权限。装到 `/Applications/` 后长期不重编就不会反复提示。
+
 编译产物为 `macos/日历.app`，可直接运行或拷贝到 `/Applications/`。
+
+重新打包 DMG：
+
+```bash
+cd macos
+bash build.sh
+STAGE=$(mktemp -d) && cp -r 日历.app "$STAGE/" && ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "日历" -srcfolder "$STAGE" -ov -format UDZO 日历.dmg && rm -rf "$STAGE"
+```
 
 ## 节假日数据来源
 
@@ -61,7 +157,7 @@ bash build.sh
 | 网页 | 纯 HTML/CSS/JS，单文件，无构建工具 |
 | 农历 | lunar-javascript（ESM via esm.sh CDN） |
 | 节假日 | holiday-cn（JSON via jsDelivr CDN） |
-| macOS 应用 | Swift + WKWebView，ARM64 原生编译 |
+| macOS 应用 | Swift + WKWebView + EventKit，ARM64 原生编译，ad-hoc 签名 |
 
 ## License
 
