@@ -11,6 +11,7 @@ swiftc -O \
   -target arm64-apple-macos12 \
   -framework Cocoa \
   -framework WebKit \
+  -framework EventKit \
   "$SCRIPT_DIR/main.swift" \
   -o "$SCRIPT_DIR/Rili"
 
@@ -25,6 +26,10 @@ cp "$PROJECT_DIR/index.html" "$APP_BUNDLE/Contents/Resources/"
 cp "$SCRIPT_DIR/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/"
 
 rm "$SCRIPT_DIR/Rili"
+
+echo "Codesigning (ad-hoc)..."
+codesign --force --deep --sign - --identifier com.rili.calendar "$APP_BUNDLE" 2>&1 | sed 's/^/  /'
+codesign --verify --deep --strict "$APP_BUNDLE" && echo "  signature OK"
 
 echo "Done: $APP_BUNDLE"
 echo ""

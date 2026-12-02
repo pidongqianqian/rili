@@ -22,6 +22,12 @@
     <string>AppIcon</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSCalendarsUsageDescription</key>
+    <string>把生日提醒直接写入「日历」app。</string>
+    <key>NSCalendarsFullAccessUsageDescription</key>
+    <string>把生日提醒直接写入「日历」app，并清理上次写入的条目以避免重复。</string>
+    <key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+    <string>把生日提醒直接写入「日历」app。</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSAllowsArbitraryLoads</key>
