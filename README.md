@@ -15,7 +15,8 @@
 - **生日提醒** — 支持公历/农历生日，日历上打粉点，30 天内临近才浮现提醒；一键直接写入系统「日历」app（也支持导出 `.ics`）
 - **深色模式** — 自动跟随系统
 - **原生手感** — macOS 系统色板与字体、可中断弹簧动效、锚定 popover、跟随系统深浅色/降低动态/增强对比
-- **极致轻量** — 网页仅 41KB，macOS 应用安装包 149KB
+- **多端** — macOS 原生应用，Windows/Linux 可安装为 PWA
+- **极致轻量** — 网页仅 46KB，macOS 安装包 164KB
 
 ## 生日功能
 
@@ -99,6 +100,12 @@
 ```
 rili/
 ├── index.html              # 网页版（单文件，可直接打开）
+├── manifest.webmanifest    # PWA：安装到桌面/开始菜单
+├── sw.js                   # PWA：外壳离线缓存
+├── icons/                  # PWA 图标 180/192/512
+├── docs/                   # 截图
+├── .github/workflows/      # 推标签自动构建并发布 Release
+├── release-notes.md        # Release 正文
 ├── README.md
 └── macos/
     ├── main.swift           # macOS 原生应用（Swift + WKWebView）
@@ -108,9 +115,32 @@ rili/
     └── 日历.dmg             # macOS 安装包
 ```
 
-## 使用方式
+## 下载安装
 
-### 网页版
+| 平台 | 方式 |
+|---|---|
+| **macOS**（Apple Silicon） | [下载最新版 DMG](https://github.com/pidongqianqian/rili/releases/latest) → 拖进 Applications |
+| **Windows / Linux** | 打开在线版 [pidongqianqian.github.io/rili](https://pidongqianqian.github.io/rili/)，用浏览器「安装」成桌面应用 |
+
+macOS 包没有 Apple 开发者签名与公证，**首次打开会被拦下**。右键点「日历」→ 打开，或执行：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/日历.app
+```
+
+仅支持 macOS 12+ / arm64。Intel Mac 请用在线版。
+
+### Windows / Linux：安装成桌面应用
+
+本项目是 Swift + WKWebView 应用，源码层面只支持 macOS，**没有 Windows 原生安装包**。Windows 走 PWA：
+
+1. 打开 https://pidongqianqian.github.io/rili/
+2. Edge 点地址栏右侧的「安装」图标；Chrome 点 ⋮ → 投放、保存和分享 → **安装页面**
+3. 装好后是独立窗口，从开始菜单打开
+
+代价是没有「一键写入系统日历」——网页拿不到本地日历 API，只能导出 `.ics` 自行导入。
+
+### 网页版（本地）
 
 直接用浏览器打开 `index.html`，或部署到任意静态托管服务。
 
@@ -118,7 +148,7 @@ rili/
 
 **方式一：安装包**
 
-打开 `macos/日历.dmg`，将「日历」拖入 Applications 文件夹。安装后可通过 Spotlight（⌘ Space）搜索「日历」快速启动。
+打开 Releases 里的 DMG，将「日历」拖入 Applications 文件夹。安装后可通过 Spotlight（⌘ Space）搜索「日历」快速启动。
 
 **方式二：从源码编译**
 
@@ -143,6 +173,16 @@ bash build.sh
 STAGE=$(mktemp -d) && cp -r 日历.app "$STAGE/" && ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "日历" -srcfolder "$STAGE" -ov -format UDZO 日历.dmg && rm -rf "$STAGE"
 ```
+
+## 发布流程
+
+推 `v*` 标签即触发 GitHub Actions：在 `macos-15-intel` runner 上交叉编译 arm64 二进制、ad-hoc 签名、打包 DMG，挂到对应 Release。
+
+```bash
+git tag -a v1.0.2 -m "..." && git push origin v1.0.2
+```
+
+> runner 说明：本仓库拿不到 arm64 macOS 镜像（`macos-14` 会解析成 `macos-14-arm64-us-default` 后报 `not supported`），`macos-13` 又长期排队无容量，所以固定在 `macos-15-intel` 上用 `swiftc -target arm64-apple-macos12` 交叉编译。
 
 ## 节假日数据来源
 
