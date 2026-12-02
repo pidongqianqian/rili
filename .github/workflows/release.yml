@@ -4,11 +4,6 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
-    inputs:
-      runner:
-        description: 'Runner label (probe only; tag builds use the default)'
-        required: false
-        default: 'macos-13'
 
 permissions:
   contents: write
@@ -16,7 +11,7 @@ permissions:
 jobs:
   macos:
     name: macOS (arm64)
-    runs-on: ${{ inputs.runner || 'macos-13' }}
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
