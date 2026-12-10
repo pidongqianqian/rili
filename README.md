@@ -130,13 +130,15 @@ xattr -dr com.apple.quarantine /Applications/日历.app
 
 仅支持 macOS 12+ / arm64。Intel Mac 请用在线版。
 
-### Windows / Linux：安装成桌面应用
+### Windows / Linux / Android：安装成应用
 
-本项目是 Swift + WKWebView 应用，源码层面只支持 macOS，**没有 Windows 原生安装包**。Windows 走 PWA：
+本项目是 Swift + WKWebView 应用，源码层面只支持 macOS，**没有 Windows 原生安装包**。其他平台走 PWA：
 
 1. 打开 https://pidongqianqian.github.io/rili/
-2. Edge 点地址栏右侧的「安装」图标；Chrome 点 ⋮ → 投放、保存和分享 → **安装页面**
-3. 装好后是独立窗口，从开始菜单打开
+2. Edge 点地址栏右侧的「安装」图标；桌面 Chrome 点 ⋮ → 投放、保存和分享 → **安装页面**；Android Chrome 点 ⋮ → **安装应用**
+3. 装好后是独立窗口
+
+**Android 装不上**时先确认是在 **Chrome** 里打开的——微信 / QQ / 微博等内置浏览器不支持安装 PWA。若 ⋮ 里只有「添加到主屏幕」，说明 Chrome 退回了快捷方式模式（Service Worker 没装上或 Chrome 过旧）。没有 Google Play 服务的机型无法生成 WebAPK，用「添加到主屏幕」功能一致，只是以标签形式打开。
 
 代价是没有「一键写入系统日历」——网页拿不到本地日历 API，只能导出 `.ics` 自行导入。
 

@@ -1226,8 +1226,11 @@ $s.addEventListener('click', e => {
   else render();
 });
 
+// PWA：注册 Service Worker 让应用可安装。
+// updateViaCache:'none' 绕开 GitHub Pages 的 max-age=600，改了 sw.js 能立刻生效。
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .catch(err => console.warn('Service Worker 注册失败：', err && err.message));
 }
 
 // ── Startup: cache-first → instant render → background refresh ────
