@@ -138,7 +138,7 @@ xattr -dr com.apple.quarantine /Applications/日历.app
 2. Edge 点地址栏右侧的「安装」图标；桌面 Chrome 点 ⋮ → 投放、保存和分享 → **安装页面**；Android Chrome 点 ⋮ → **安装应用**
 3. 装好后是独立窗口
 
-**Android 装不上**时先确认是在 **Chrome** 里打开的——微信 / QQ / 微博等内置浏览器不支持安装 PWA。若 ⋮ 里只有「添加到主屏幕」，说明 Chrome 退回了快捷方式模式（Service Worker 没装上或 Chrome 过旧）。没有 Google Play 服务的机型无法生成 WebAPK，用「添加到主屏幕」功能一致，只是以标签形式打开。
+**Android 卡在「正在安装…」**：这一步 Chrome 要去 Google 的服务器铸造 WebAPK，国内网络或没有 Play 服务的机型会一直停在这里。改用旁边的 **「添加到主屏幕」** 即可，功能完全一致，只是以浏览器窗口打开。另外要确认是在 **Chrome** 里打开——微信 / QQ / 微博等内置浏览器不支持安装 PWA。
 
 代价是没有「一键写入系统日历」——网页拿不到本地日历 API，只能导出 `.ics` 自行导入。
 

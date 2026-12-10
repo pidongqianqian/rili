@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#f7f8fa">
 <meta name="description" content="简洁中国日历，含农历、节假日、调休信息">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>日历</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📅</text></svg>">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -1230,6 +1232,9 @@ $s.addEventListener('click', e => {
 // updateViaCache:'none' 绕开 GitHub Pages 的 max-age=600，改了 sw.js 能立刻生效。
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+    .then(() => navigator.serviceWorker.ready)
+    // 预热离线缓存。故意放在激活之后，不阻塞安装流程。
+    .then(reg => reg.active && reg.active.postMessage({ cmd: 'precache' }))
     .catch(err => console.warn('Service Worker 注册失败：', err && err.message));
 }
 
