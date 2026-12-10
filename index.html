@@ -2,8 +2,10 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-<meta name="theme-color" content="#f7f8fa">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
 <meta name="description" content="简洁中国日历，含农历、节假日、调休信息">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -28,12 +30,17 @@
   --shadow-card:0 1px 1px rgba(0,0,0,.03), 0 6px 20px -10px rgba(0,0,0,.18);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
 }
-html{height:100%}
-body{height:100%;overflow:hidden;background:var(--canvas);color:var(--text);
+html{height:100%;background:var(--canvas)}
+body{height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;
+  scrollbar-width:none;background:var(--canvas);color:var(--text);
   font-family:var(--font);font-size:14px;-webkit-font-smoothing:antialiased;
   -webkit-tap-highlight-color:transparent;display:flex;justify-content:center}
-#app{position:relative;width:100%;max-width:440px;padding:6px 18px 14px;
-  display:flex;flex-direction:column}
+body::-webkit-scrollbar{width:0;height:0}
+#app{position:relative;width:100%;max-width:440px;min-height:100%;display:flex;flex-direction:column;
+  padding:calc(6px + env(safe-area-inset-top,0px))
+          calc(18px + env(safe-area-inset-right,0px))
+          calc(14px + env(safe-area-inset-bottom,0px))
+          calc(18px + env(safe-area-inset-left,0px))}
 
 /* ── Header ── */
 .hdr{display:flex;align-items:center;gap:1px;padding:4px 0 12px}
@@ -226,6 +233,7 @@ select.f-in{padding-right:26px;cursor:pointer;
 /* ── Responsive ── */
 @media(max-width:374px){:root{--cell:56px}.hdr-m{font-size:23px}}
 @media(min-width:768px){:root{--cell:66px}#app{max-width:460px;padding-top:14px}}
+@media(min-height:700px){#app{justify-content:center}}
 
 /* ── Dark ── */
 @media(prefers-color-scheme:dark){
